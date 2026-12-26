@@ -22,6 +22,9 @@ export type Config = Readonly<{
   /** The relay on the private network, for disconnecting people. */
   relayApi: string;
   providers: readonly Provider[];
+  /** What the Buzz app connects a Microsoft account's Teams and Outlook with.
+   * Public: the app signs in from the person's computer, without a secret. */
+  microsoftApp: Readonly<{ tenant_id: string; app_client_id: string }> | undefined;
   sessionSeconds: number;
   data: string;
   port: number;
@@ -66,6 +69,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     url,
     relayApi: required("BUZZ_RELAY_INTERNAL_URL"),
     providers,
+    microsoftApp: microsoftApp(value, required),
     sessionSeconds: days * 86_400,
     data: value("BUZZ_SIGN_IN_DATA") || "/data",
     port: Number(value("PORT") || 8080),
@@ -94,12 +98,29 @@ function google(value: Read, required: Read): Provider | undefined {
   };
 }
 
-function microsoft(value: Read, required: Read): Provider | undefined {
-  if (!value("MICROSOFT_CLIENT_ID") && !value("MICROSOFT_CLIENT_SECRET")) return;
+function microsoftTenant(required: Read): string {
   const tenant = required("MICROSOFT_TENANT_ID").toLowerCase();
   // "common" and "organizations" would let in every company's accounts.
   if (!UUID.test(tenant))
     throw new Error("MICROSOFT_TENANT_ID must be the Directory (tenant) ID.");
+  return tenant;
+}
+
+function microsoftApp(value: Read, required: Read): Config["microsoftApp"] {
+  const app_client_id = value("MICROSOFT_APP_CLIENT_ID").toLowerCase();
+  if (!app_client_id) return;
+  if (!UUID.test(app_client_id))
+    throw new Error("MICROSOFT_APP_CLIENT_ID must be an Application (client) ID.");
+  // One registration for both would give the sign-in server, which holds a
+  // secret, the permission to read people's chats and email.
+  if (app_client_id === value("MICROSOFT_CLIENT_ID").toLowerCase())
+    throw new Error("MICROSOFT_APP_CLIENT_ID must not be MICROSOFT_CLIENT_ID.");
+  return { tenant_id: microsoftTenant(required), app_client_id };
+}
+
+function microsoft(value: Read, required: Read): Provider | undefined {
+  if (!value("MICROSOFT_CLIENT_ID") && !value("MICROSOFT_CLIENT_SECRET")) return;
+  const tenant = microsoftTenant(required);
   return {
     id: "microsoft",
     issuer: `https://login.microsoftonline.com/${tenant}/v2.0`,

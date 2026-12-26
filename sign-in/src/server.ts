@@ -268,6 +268,8 @@ export function createSignInServer(
     expires_at: new Date(session.expires_at * 1000).toISOString().replace(".000Z", "Z"),
     email: session.email,
     profile_projection: null,
+    ...(session.provider === "microsoft" &&
+      config.microsoftApp && { microsoft: config.microsoftApp }),
   });
   /** The body's proven key, for this server's relay. */
   const assertionRequest = (request: IncomingMessage, path: string, raw: Buffer) => {

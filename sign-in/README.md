@@ -47,6 +47,20 @@ companies limit that to administrators. Everyone in the tenant, guests included,
 can sign in; to choose people, turn on **Assignment required** for the
 application under **Enterprise applications**.
 
+### Teams and Outlook
+
+The Buzz app can let people's agents read their Teams chats and Outlook email.
+That uses a second, separate registration, which the app's
+[Teams plugin](https://github.com/block/buzz-app/blob/main/src/bundled/teams/README.md#for-admins)
+describes. Set its application (client) ID, which isn't a secret, as
+`MICROSOFT_APP_CLIENT_ID`. The app then offers both to people who signed in with
+Microsoft, who connect them in one click.
+
+This service only passes that ID on, in the `microsoft` field of `/v1/session`.
+The app signs in to Microsoft again from the person's own computer and keeps the
+token there, so this server can't read anyone's chats or email. Don't add those
+permissions to the registration above.
+
 ## Start it
 
 ```bash

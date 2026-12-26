@@ -19,6 +19,8 @@ const RELAY = "wss://buzz.example.org";
 const URL_ = "https://buzz.example.org/sign-in";
 const RETURN_TO = "http://127.0.0.1:43210/callback/abc";
 
+const APP = "99999999-2222-3333-4444-555555555555";
+
 const settings = {
   RELAY_URL: RELAY,
   BUZZ_RELAY_INTERNAL_URL: "http://relay:3000",
@@ -28,6 +30,7 @@ const settings = {
   MICROSOFT_TENANT_ID: TENANT,
   MICROSOFT_CLIENT_ID: "microsoft-client",
   MICROSOFT_CLIENT_SECRET: "microsoft-secret",
+  MICROSOFT_APP_CLIENT_ID: APP,
 };
 
 let google: Awaited<ReturnType<typeof standInProvider>>;
@@ -237,6 +240,10 @@ for (const [provider, email] of [
       expires_at: session.expires_at,
       email,
       profile_projection: null,
+      // For connecting Teams and Outlook, which a Google account has neither of.
+      ...(provider === "microsoft" && {
+        microsoft: { tenant_id: TENANT, app_client_id: APP },
+      }),
     });
 
     const who = person();
@@ -453,6 +460,8 @@ test("refuses settings that would let everyone in", () => {
   wrong({ GOOGLE_ALLOWED: "" }, /GOOGLE_ALLOWED/);
   wrong({ GOOGLE_ALLOWED: "gmail.com" }, /each Gmail address/);
   wrong({ MICROSOFT_TENANT_ID: "common" }, /tenant/);
+  // One registration for both would let this server read people's email.
+  wrong({ MICROSOFT_CLIENT_ID: APP }, /must not be/);
   wrong({ RELAY_URL: "ws://buzz.example.org" }, /wss/);
   assert.throws(() => readConfig({ RELAY_URL: RELAY, BUZZ_RELAY_INTERNAL_URL: "http://relay:3000" }), /Google or the Microsoft/);
   const googleOnly = readConfig({
