@@ -46,6 +46,45 @@ By default anyone with an invite can join. To let people in with their Google or
 Microsoft Entra ID account instead, fill in `sign-in.env`; see
 [`sign-in/README.md`](../../sign-in/README.md).
 
+## Without opening ports
+
+A computer at home or behind a company firewall can serve Buzz through a
+[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/),
+which only makes outgoing connections. You need a domain that uses Cloudflare.
+
+1. Run `./run.sh init buzz.example.org`, then fill in `RELAY_OWNER_PUBKEY` in
+   `.env`. Set up [sign-in](../../sign-in/README.md) too if you want it.
+2. In the Cloudflare dashboard, create a tunnel. Add the public hostname
+   `buzz.example.org` with the service `http://caddy:80`.
+3. Copy `tunnel.env.example` to `tunnel.env` and put the tunnel's token in it.
+   It is a secret.
+4. Run `./run.sh start`.
+
+`run.sh` won't start a tunnel while anyone could join: it needs `sign-in.env` or
+`BUZZ_REQUIRE_RELAY_MEMBERSHIP=true`. No port is published on the computer.
+Cloudflare decrypts the traffic to pass it on, and caps the size of one upload by
+plan. Buzz is offline whenever the computer is off, asleep or restarting.
+
+To move to another computer later, restore a backup there, stop the old one and
+start the new one. The address stays the same, so nobody changes anything.
+
+## Downloads
+
+With HTTPS or a tunnel on, files in `deploy/compose/download/` are public at
+`https://<your Buzz address>/download/`. Use it for the app's installers and
+update feed.
+
+## Backups
+
+```bash
+./run.sh backup /path/to/folder      # keeps the newest 14
+./run.sh restore /path/to/folder/buzz-20260102T030405Z
+```
+
+A backup holds the database, files, Git data, sign-in accounts and the `.env`
+files. Those hold secrets, so keep the folder private, on another disk or
+computer. Restoring needs a fresh checkout on a computer with no Buzz data.
+
 ## Upgrade
 
 Compose defaults to the exact relay release `ghcr.io/block/buzz:0.3.0`.

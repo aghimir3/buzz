@@ -1,0 +1,21 @@
+# A Cloudflare Tunnel, for a computer that can't or shouldn't open ports to the
+# internet. run.sh adds this file once tunnel.env exists. The tunnel only makes
+# outgoing connections, and Cloudflare handles HTTPS. No port is published.
+services:
+  caddy:
+    environment:
+      BUZZ_DOMAIN: http://${BUZZ_DOMAIN:?set BUZZ_DOMAIN}
+    ports: !reset []
+    volumes:
+      - ./tunnel.caddy:/etc/caddy/tunnel.caddy:ro
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate run
+    env_file:
+      - tunnel.env
+    depends_on:
+      - caddy
+    restart: unless-stopped
+    networks:
+      - buzz-net

@@ -1,0 +1,8 @@
+# Only the tunnel reaches Caddy, over the stack's private network, so the
+# visitor's address is the one Cloudflare reports.
+{
+	servers {
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip
+	}
+}

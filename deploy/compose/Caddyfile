@@ -1,6 +1,9 @@
+import tunnel.caddy*
+
 {$BUZZ_DOMAIN} {
   encode zstd gzip
 
   reverse_proxy relay:3000
   import sign-in.caddy*
+  import download.caddy
 }

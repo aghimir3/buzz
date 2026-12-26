@@ -1,0 +1,10 @@
+# Files for people to download, such as installers for the Buzz app and the feed
+# it updates from. Whatever is in the download folder is public.
+redir /download /download/
+handle_path /download/* {
+	header /latest.json Cache-Control no-cache
+	root * /srv/download
+	file_server {
+		hide .*
+	}
+}

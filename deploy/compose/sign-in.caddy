@@ -1,1 +1,3 @@
-reverse_proxy /sign-in/* sign-in:8080
+reverse_proxy /sign-in/* sign-in:8080 {
+	header_up X-Forwarded-For {client_ip}
+}
