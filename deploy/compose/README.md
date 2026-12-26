@@ -23,6 +23,23 @@ The bootstrap script should eventually replace manual `.env` editing for normal
 users. It is responsible for generating stable secrets and, optionally, an owner
 keypair.
 
+## On your own computer
+
+To run a relay that only this computer can reach, with no account or domain:
+
+```bash
+cd deploy/compose
+./local.sh
+```
+
+It writes `.env` with random secrets, starts the stack at
+`wss://localhost:3443` and, on Linux, adds Caddy's own certificate authority to
+the system's trusted ones, which needs `sudo` once. Set `BUZZ_LOCAL_PORT` before
+the first start to use another port. `./local.sh stop` keeps the data.
+
+Any identity on the computer may join this relay. Don't publish its port to a
+network; use the quick start above for a relay other people reach.
+
 ## Upgrade
 
 Compose defaults to the exact relay release `ghcr.io/block/buzz:0.3.0`.
