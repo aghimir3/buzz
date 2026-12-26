@@ -72,3 +72,35 @@ identity.key
 
 # Helm dependency tarballs — regenerable from Chart.lock via `helm dependency build`
 deploy/charts/*/charts/*.tgz
+
+# Other environment, key, certificate and sign-in files
+.env.*
+!.env.example
+.envrc
+.npmrc
+.netrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+/auth.json
+/hosts.yml
+/secrets.json
+credentials.json
+.credentials.json
+service-account*.json
+.claude/settings.local.json
+
+# Public root certificates and test fixtures stay in Git
+!crates/buzz-push-gateway/src/android_attestation/*.pem
+!crates/buzz-push-gateway/tests/fixtures/*.pem
+
+# Logs, caches and Windows files
+*.log
+.eslintcache
+.venv/
+desktop.ini
