@@ -1,0 +1,56 @@
+# Sign-in with Google and Microsoft. run.sh adds this file once sign-in.env
+# exists. Only the sign-in service is given that file, which holds the secrets.
+services:
+  relay:
+    environment:
+      BUZZ_NIP_FI_MODE: enforce
+      BUZZ_NIP_FI_MAX_CONNECTION_LIFETIME_SECS: "86400"
+      BUZZ_NIP_FI_COMMUNITIES: >-
+        [{"canonical_uri": "${BUZZ_SIGN_IN_COMMUNITY:?start with run.sh}",
+          "authorized_issuers": ["${BUZZ_SIGN_IN_COMMUNITY}/sign-in"]}]
+      # The two services share this private network, so the relay reads the
+      # sign-in service's public keys without TLS ("mesh").
+      BUZZ_NIP_FI_ISSUERS: >-
+        [{"issuer": "${BUZZ_SIGN_IN_COMMUNITY}/sign-in",
+          "command_audiences": ["${BUZZ_SIGN_IN_COMMUNITY}"],
+          "token_class": "nip-fi+jwt",
+          "algorithms": ["ES256"],
+          "skew_seconds": 30,
+          "maximum_assertion_age_seconds": 3600,
+          "jwks_uri": "http://sign-in:8080/sign-in/.well-known/jwks.json",
+          "jwks_transport": "mesh",
+          "jwks_refresh_interval_seconds": 300,
+          "jwks_hard_deadline_seconds": 86400,
+          "maximum_command_age_seconds": 30,
+          "authorized_principals": ["buzz-sign-in"]}]
+    depends_on:
+      sign-in:
+        condition: service_healthy
+
+  sign-in:
+    build: ../../sign-in
+    env_file:
+      - sign-in.env
+    environment:
+      RELAY_URL: ${RELAY_URL:?set RELAY_URL}
+      BUZZ_RELAY_INTERNAL_URL: http://relay:3000
+    volumes:
+      - buzz-sign-in-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/sign-in/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - buzz-net
+
+  caddy:
+    volumes:
+      - ./sign-in.caddy:/etc/caddy/sign-in.caddy:ro
+
+volumes:
+  buzz-sign-in-data:
+    labels:
+      com.buzz.volume: sign-in

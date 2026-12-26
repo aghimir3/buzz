@@ -40,6 +40,12 @@ the first start to use another port. `./local.sh stop` keeps the data.
 Any identity on the computer may join this relay. Don't publish its port to a
 network; use the quick start above for a relay other people reach.
 
+## Sign in with Google or Microsoft
+
+By default anyone with an invite can join. To let people in with their Google or
+Microsoft Entra ID account instead, fill in `sign-in.env`; see
+[`sign-in/README.md`](../../sign-in/README.md).
+
 ## Upgrade
 
 Compose defaults to the exact relay release `ghcr.io/block/buzz:0.3.0`.

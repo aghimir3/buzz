@@ -5,11 +5,22 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "${SCRIPT_DIR}"
 
 COMPOSE_FILES=(-f compose.yml)
+# Creating sign-in.env turns on sign-in with Google and Microsoft, which needs
+# HTTPS.
+if [[ -f sign-in.env ]]; then
+  BUZZ_COMPOSE_TLS=true
+  relay_url="$(sed -n 's/^RELAY_URL=//p' .env 2>/dev/null || true)"
+  export BUZZ_SIGN_IN_COMMUNITY="https://${relay_url#wss://}"
+fi
 if [[ "${BUZZ_COMPOSE_TLS:-false}" == "true" ]]; then
   COMPOSE_FILES+=(-f compose.caddy.yml)
 fi
 if [[ "${BUZZ_COMPOSE_DEV:-false}" == "true" ]]; then
   COMPOSE_FILES+=(-f compose.dev.yml)
+fi
+
+if [[ -f sign-in.env ]]; then
+  COMPOSE_FILES+=(-f compose.sign-in.yml)
 fi
 
 compose() {
@@ -44,6 +55,7 @@ Back up these before upgrades and on a regular schedule:
 - Postgres data (prefer pg_dump or a quiesced volume snapshot)
 - MinIO/S3 bucket contents for media and git objects
 - buzz-git-data volume (BUZZ_GIT_REPO_PATH=/data/git)
+- buzz-sign-in-data volume, if using sign-in.env: who owns which identity, and the signing key
 - Caddy data/config volumes if using compose.caddy.yml
 
 Keep Postgres + object/git state snapshots from the same maintenance window.
@@ -53,7 +65,8 @@ MSG
 case "${1:-help}" in
   start|up)
     require_env
-    compose up -d --wait
+    # Only the sign-in service is built here; the rest are published images.
+    compose up -d --wait --build
     ;;
   stop|down)
     compose down
@@ -69,7 +82,7 @@ case "${1:-help}" in
   upgrade)
     require_env
     compose pull
-    compose up -d --wait
+    compose up -d --wait --build
     backup_hint
     ;;
   logs)
@@ -95,6 +108,9 @@ case "${1:-help}" in
   list-members)
     docker compose exec relay /usr/local/bin/buzz-admin list-members
     ;;
+  sign-in)
+    compose exec sign-in node src/admin.ts "${@:2}"
+    ;;
   help|-h|--help)
     cat <<'MSG'
 Usage: ./run.sh <command>
@@ -115,6 +131,9 @@ Commands:
   remove-member <npub-or-hex> [--role member|admin]
                 Remove a relay member
   list-members  List all relay members
+
+  sign-in accounts|block|unblock|unlink [email]
+                Manage who signs in with Google or Microsoft
 
   Note: when adding multiple members in a loop, add `sleep 1` between
   invocations to avoid same-second timestamp collisions in the kind:13534

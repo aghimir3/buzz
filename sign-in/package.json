@@ -1,0 +1,20 @@
+{
+  "name": "buzz-sign-in",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@noble/curves": "2.5.2",
+    "jose": "6.3.1",
+    "openid-client": "6.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

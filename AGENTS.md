@@ -148,6 +148,7 @@ crates/
   buzz-ws-client      # Shared NIP-42 WebSocket client (connect, auth, publish)
   buzz-test-client    # Integration test client and E2E test suite
 
+sign-in/              # Sign-in with Google and Microsoft for a relay (NIP-FA adapter)
 web/                  # Browser web client (repo browser, served by the relay)
 migrations/           # SQL migrations (run at relay startup when BUZZ_AUTO_MIGRATE is on: binary default off, Helm default on; deployments at scale apply them out of band — see docs/database.md)
 schema/               # Desired-state schema (schema/tables/public/ is the declarative schema source)

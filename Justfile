@@ -221,7 +221,7 @@ _ensure-migrations: _ensure-services
     ./scripts/seed-local-community.sh
 
 # Run all checks suitable for CI / pre-push (no infra needed)
-ci: check test-unit web-build
+ci: check test-unit web-build sign-in-check
 
 # ─── Test ─────────────────────────────────────────────────────────────────────
 
@@ -441,6 +441,10 @@ web-build:
 # Run web browser smoke tests
 web-e2e-smoke:
     cd {{web_dir}} && pnpm test:e2e:smoke
+
+# Check and test the Google and Microsoft sign-in service
+sign-in-check:
+    cd sign-in && npm ci --ignore-scripts && npm run typecheck && npm test
 
 # ─── Database ─────────────────────────────────────────────────────────────────
 
